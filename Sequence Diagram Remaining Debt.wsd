@@ -1,0 +1,50 @@
+@startuml GET /api/loan/summary?=user_id{user_id} sequence diagram
+title GET /api/loan/summary?=user_id{user_id} sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+entity "Loan Service" as LoanSvc
+database "Loan Database" as DB
+
+User -> App : Open Home Screen
+activate App
+App -> BE : GET /api/loans/summary?user_id={user_id}
+deactivate App
+
+activate BE
+BE -> LoanSvc : Fetch loan summary for user
+deactivate BE
+
+activate LoanSvc
+LoanSvc -> DB : fetch active loan
+deactivate LoanSvc
+
+note over DB
+SELECT * FROM loans WHERE user_id=12345 AND status='ACTIVE'
+end note
+
+activate DB
+DB --> LoanSvc : Return active loans list
+deactivate DB
+activate LoanSvc
+
+LoanSvc -> LoanSvc : Check if any active loans
+alt User has active loans
+    LoanSvc -> LoanSvc : Calculate
+    note right
+    - Remaining debt per loan
+    - Monthly installment
+    end note
+    LoanSvc --> BE : {"total_remaining": 8000000, "monthly_due": 1200000, "loans":[...]} 
+else No active loans
+    LoanSvc --> BE : {"total_remaining": 0, "monthly_due": 0, "message": "Tidak Ada Sisa Hutang / Tidak Ada Tagihan Perbulan"} 
+    deactivate LoanSvc
+end
+
+BE --> App : 200 OK, loan summary
+activate App
+App -> User : Display summary or message
+deactivate App
+
+@enduml

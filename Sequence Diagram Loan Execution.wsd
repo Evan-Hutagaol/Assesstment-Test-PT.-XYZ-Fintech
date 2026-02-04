@@ -1,0 +1,47 @@
+@startuml POST /api/loan/execution sequence diagram
+title POST /api/loan/execution sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+participant "Loan Service" as LoanSvc
+database "loans" as LoanDB
+participant "Notification Service" as NotifSvc
+
+User -> App : Fill loan amount, tenor, purpose
+activate App
+User -> App : Tap "Submit Loan"
+App -> BE : POST /api/loan/execution (user_id, amount, tenor, purpose)
+deactivate App
+
+activate BE
+
+BE -> LoanSvc : Create new loan application
+activate LoanSvc
+
+LoanSvc -> LoanDB : INSERT INTO loans
+activate LoanDB
+note right
+  status = PENDING
+  amount = requested_amount
+  tenor_months = tenor
+  remaining_amount = amount
+  monthly_due = amount / tenor
+end note
+
+LoanDB --> LoanSvc : Return loan_id
+deactivate LoanDB
+LoanSvc --> BE : Loan created successfully
+deactivate LoanSvc
+
+BE -> NotifSvc : Send submission confirmation (email/SMS)
+activate NotifSvc
+NotifSvc --> BE : Notification sent
+deactivate NotifSvc
+
+BE --> App : 200 OK {loan_id, status=PENDING}
+deactivate BE
+App -> User : Show success "Pengajuan berhasil diproses"
+
+
+@enduml

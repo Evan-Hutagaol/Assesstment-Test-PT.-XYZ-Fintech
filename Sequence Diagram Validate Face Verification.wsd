@@ -1,0 +1,40 @@
+@startuml POST /api/face-verification/validate sequence diagram
+title POST /api/face-verification/validate sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+database "face_verification_sessions" as FVDB
+database "users" as UserDB
+participant "Dukcapil API" as Dukcapil
+
+User -> App : Tap "Verifikasi Wajah"
+activate App
+
+App -> BE : POST /face-verification/validate (face_id)
+deactivate App
+
+activate BE
+BE -> FVDB : SELECT session WHERE face_id
+activate FVDB
+FVDB --> BE : Return session (image_url, user_id, liveness_score)
+deactivate FVDB
+
+BE -> Dukcapil : Send face image + KTP + user identity
+activate Dukcapil
+Dukcapil --> BE : match_result (match, score, reference_id)
+deactivate Dukcapil
+
+alt Match success
+    BE -> FVDB : UPDATE status = VERIFIED, score, verified_at
+    BE -> UserDB : UPDATE users SET kyc_status = VERIFIED
+    BE --> App : 200 OK {status=VERIFIED, score}
+    App -> User : Verifikasi Berhasil
+else Match failed
+    BE -> FVDB : UPDATE status = FAILED, score
+    BE -> UserDB : UPDATE users SET kyc_status = FAILED
+    BE --> App : 400 Failed {status=FAILED}
+    App -> User : Verifikasi Gagal
+end
+
+@enduml

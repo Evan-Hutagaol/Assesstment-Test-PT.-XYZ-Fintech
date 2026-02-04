@@ -1,0 +1,45 @@
+@startuml POST /api/face-verification/initialization sequence diagram
+title POST /api/face-verification/initialization sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+participant "Face Verification Service" as FaceSvc
+database "users" as UserDB
+database "face_verifications" as FaceDB
+
+
+User -> App : Start Face Verification (Liveness)
+
+activate App
+App -> BE : POST /face-verification/initialization (access_token)
+deactivate App
+activate BE
+
+BE -> UserDB : Validate token & get user_id
+activate UserDB
+UserDB --> BE : user_id valid
+deactivate UserDB
+
+BE -> FaceDB : INSERT face_verifications (user_id, status=PENDING)
+activate FaceDB
+FaceDB --> BE : Return face_verification_id
+deactivate FaceDB
+
+BE --> App : Return face_verification_id & capture instructions
+User -> App : Record live face video/images
+
+activate App
+App -> BE : Upload liveness media (face_verification_id)
+deactivate App
+BE -> FaceSvc : Process liveness detection
+activate FaceSvc
+FaceSvc --> BE : liveness_score, face_vector
+deactivate FaceSvc
+
+BE -> FaceDB : UPDATE status = CAPTURED, liveness_score
+
+BE --> App : 200 OK { status = READY_FOR_VALIDATION }
+deactivate BE
+
+@enduml

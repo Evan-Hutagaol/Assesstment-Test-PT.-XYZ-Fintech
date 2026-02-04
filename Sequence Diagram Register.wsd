@@ -1,0 +1,53 @@
+@startuml POST/api/auth/register sequence diagram
+title POST/api/auth/register sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Face Verification API" as FaceAPI
+participant "Auth API" as AuthAPI
+database "Database" as DB
+
+User -> App : Fill register form (name, email, password, phone, upload KTP)
+
+User -> App : Tap "Verifikasi Wajah"
+activate App
+App -> FaceAPI : POST /face-verification/initialization
+activate FaceAPI
+FaceAPI --> App : Return session_id
+deactivate FaceAPI
+
+App -> FaceAPI : POST /face-verification/validate (selfie image)
+activate FaceAPI
+FaceAPI --> App : status = VERIFIED, face_verification_id
+deactivate FaceAPI
+deactivate App
+
+note over App
+Store face_verification_id
+and verification status
+end note
+
+User -> App : Back to Register Screen
+User -> App : Tap "Kirim"
+
+activate App
+App -> AuthAPI : POST /auth/register (form data + face_verification_id)
+deactivate App
+
+activate AuthAPI
+AuthAPI -> FaceAPI : Validate face_verification_id
+activate FaceAPI
+FaceAPI --> AuthAPI : VERIFIED
+deactivate FaceAPI
+
+AuthAPI -> DB : INSERT new user
+activate DB
+DB --> AuthAPI : Success
+deactivate DB
+
+AuthAPI --> App : 201 Created (Register Success)
+deactivate AuthAPI
+
+App -> User : Account Created Successfully
+
+@enduml

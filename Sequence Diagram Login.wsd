@@ -1,0 +1,58 @@
+@startuml POST/api/auth/login sequence diagram
+title POST/api/auth/login sequence diagram
+actor User
+participant "Mobile App" as App
+participant "Backend" as BE
+entity "User Service" as UserSvc
+database "User Database" as DB
+participant "Token Service" as Token
+
+
+User -> App : Input email & password
+activate App
+User -> App : Tap Login button
+App -> BE : login request (email, password)
+deactivate App
+
+activate BE
+BE -> UserSvc : Validate credentials(email, password)
+deactivate BE
+
+activate UserSvc
+UserSvc -> DB : Query user by email
+deactivate UserSvc
+activate DB
+DB --> UserSvc : Return user data (hashed password, status)
+deactivate DB
+
+activate UserSvc
+UserSvc -> UserSvc : Verify password hash
+
+alt Credentials valid
+    UserSvc -> Token : Generate access token
+    activate Token
+    Token --> UserSvc : Return token
+    deactivate Token
+    
+    activate UserSvc
+    UserSvc --> BE : Login success (token, user profile)
+    deactivate UserSvc
+    activate BE
+    BE --> App : HTTP 200 OK (token, user data)
+    deactivate BE
+    activate App
+    App --> User : Redirect to Home screen
+    deactivate App
+else Credentials invalid
+    activate UserSvc
+    UserSvc --> BE : Login failed (invalid credentials)
+    deactivate UserSvc
+    activate BE
+    BE --> App : HTTP 401 Unauthorized
+    deactivate BE
+    activate App
+    App --> User : "Password or Email is incorrect"
+    deactivate App
+end
+
+@enduml

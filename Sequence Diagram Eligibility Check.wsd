@@ -1,0 +1,45 @@
+@startuml GET /api/loan/eligibility?=user_id{user_id} sequence diagram
+title GET /api/loan/eligibility?=user_id{user_id} sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+entity "Loan Service" as LoanSvc
+database "Loan Database" as DB
+
+
+User -> App : Tap "Ajukan Pinjaman"
+activate App
+App -> BE : GET /api/loan/eligibility?user_id={user_id}
+deactivate App
+
+activate BE
+BE -> LoanSvc : Check user's loan status
+deactivate BE
+
+activate LoanSvc
+LoanSvc -> DB : SELECT * FROM loans WHERE user_id=12345 AND status IN ('ACTIVE','PENDING')
+deactivate LoanSvc
+activate DB
+DB --> LoanSvc : Return list of active/pending loans
+deactivate DB
+
+activate LoanSvc
+LoanSvc -> LoanSvc : Check eligibility
+activate LoanSvc
+activate BE
+alt User has active or pending loan
+    LoanSvc --> BE : {"eligible": false, "message": "User has active or pending loan"}
+else No active/pending loan
+    LoanSvc --> BE : {"eligible": true, "message": "User has no active or pending loan"}
+end
+deactivate LoanSvc
+deactivate BE
+
+
+BE --> App : 200 OK, eligibility status
+activate App
+App --> User : Show eligibility result
+deactivate App
+
+@enduml

@@ -1,0 +1,38 @@
+@startuml GET /api/profile/summary sequence diagram
+title GET /api/profile/summary sequence diagram
+
+actor User
+participant "Mobile App" as App
+participant "Backend API" as BE
+participant "User Service" as UserSvc
+database "users" as UserDB
+
+User -> App : Open Profile Screen
+
+activate App
+App -> BE : GET /api/users/profile (access_token)
+deactivate App
+activate BE
+
+BE -> UserSvc : Validate token & get user_id
+activate UserSvc
+UserSvc --> BE : user_id valid
+deactivate UserSvc
+
+BE -> UserDB : User Validation
+activate UserDB
+note right
+ SELECT full_name, email, phone_number, kyc_status, biometrics
+ FROM users WHERE user_id = ?
+end note
+UserDB --> BE : User profile data
+deactivate UserDB
+
+BE --> App : 200 OK {name, email, phone, kyc_status, biometrics}
+
+deactivate BE
+activate App
+App -> User : Show Profile Information
+deactivate App
+
+@enduml
